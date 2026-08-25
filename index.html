@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo Digital - Hamburguesería</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans">
+
+    <!-- Encabezado del Comercio -->
+    <header class="bg-green-600 text-white p-6 text-center shadow-md">
+        <h1 id="shop-name" class="text-3xl font-bold">Mi Tienda Digital</h1>
+        <p class="text-sm mt-2">Armá tu pedido y mandala directo por WhatsApp</p>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="max-w-4xl mx-auto p-4">
+        <!-- Catálogo de Productos -->
+        <div id="catalog" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Los productos se cargan dinámicamente con JavaScript -->
+        </div>
+    </main>
+
+    <!-- Barra Flotante del Carrito -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white shadow-lg p-4 border-t border-gray-200">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div>
+                <p class="text-sm text-gray-500">Total estimado:</p>
+                <p id="total-price" class="text-2xl font-bold text-green-600">$0</p>
+            </div>
+            <button onclick="sendWhatsApp()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg shadow transition duration-200">
+                Enviar Pedido
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN DEL COMERCIO (Esto es lo que le cobrás al cliente)
+        const WHATSAPP_NUMBER = "5491123456789"; // Reemplazar por el número del comercio (con código de país)
+        
+        // Base de datos de productos (Fácil de editar para cada cliente)
+        const products = [
+            { id: 1, name: "Hamburguesa Completa", price: 4500, desc: "Carne, queso, lechuga, tomate y aderezo de la casa." },
+            { id: 2, name: "Papas Fritas Medianas", price: 2200, desc: "Porción individual crujiente con sal." },
+            { id: 3, name: "Gaseosa 500ml", price: 1500, desc: "Línea Coca-Cola bien fría." }
+        ];
+
+        let cart = {};
+
+        // Función para renderizar los productos en pantalla
+        function loadCatalog() {
+            const catalogDiv = document.getElementById('catalog');
+            catalogDiv.innerHTML = products.map(prod => `
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex justify-between items-center">
+                    <div class="flex-1 pr-4">
+                        <h3 class="text-lg font-bold">${prod.name}</h3>
+                        <p class="text-gray-500 text-sm mt-1">${prod.desc}</p>
+                        <p class="text-green-600 font-bold mt-2">$${prod.price}</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="updateQty(${prod.id}, -1)" class="bg-gray-200 px-3 py-1 rounded-lg font-bold text-lg">-</button>
+                        <span id="qty-${prod.id}" class="font-bold text-lg w-6 text-center">0</span>
+                        <button onclick="updateQty(${prod.id}, 1)" class="bg-gray-200 px-3 py-1 rounded-lg font-bold text-lg">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Control de cantidades en el carrito
+        function updateQty(id, change) {
+            if (!cart[id]) cart[id] = 0;
+            cart[id] += change;
+            if (cart[id] < 0) cart[id] = 0;
+            
+            document.getElementById(`qty-${id}`).innerText = cart[id];
+            calculateTotal();
+        }
+
+        // Cálculo del total
+        function calculateTotal() {
+            let total = 0;
+            products.forEach(prod => {
+                const qty = cart[prod.id] || 0;
+                total += qty * prod.price;
+            });
+            document.getElementById('total-price').innerText = `$${total}`;
+        }
+
+        // Envío del mensaje formateado a WhatsApp
+        function sendWhatsApp() {
+            let text = "*NUEVO PEDIDO DIGITAL*\n\n";
+            let hasItems = false;
+
+            products.forEach(prod => {
+                const qty = cart[prod.id] || 0;
+                if (qty > 0) {
+                    text += `• ${qty}x ${prod.name} ($${prod.price * qty})\n`;
+                    hasItems = true;
+                }
+            });
+
+            if (!hasItems) {
+                alert("Por favor, agrega al menos un producto al carrito.");
+                return;
+            }
+
+            const total = document.getElementById('total-price').innerText;
+            text += `\n*Total a pagar: ${total}*\n\n_Pedido generado desde el catálogo online._`;
+            
+            // Abre WhatsApp con el texto codificado para la web
+            const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        // Inicializar la app al cargar la página
+        window.onload = loadCatalog;
+    </script>
+</body>
+</html>
